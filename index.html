@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Секретне повідомлення</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#intro{padding:35vh 24px 0;line-height:2}
+.sys{color:#ff2d55}.ok{color:#3dff7f}
+button{margin-top:12px;padding:14px 24px;background:#8b0020;color:#fff;border:1px solid #ff2d55;font:bold 14px inherit;cursor:pointer}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:none}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div id="l1" class="sys"></div>
+  <div id="l2"></div>
+  <div id="more" hidden>
+    <p><i>&gt; Секретне повідомлення для тебе, відкрий його</i></p>
+    <button>🔒 СЕКРЕТНЕ ПОВІДОМЛЕННЯ</button>
+  </div>
+</div>
+<canvas id="c"></canvas>
+<script>
+// ТУТ МОЖНА ЗМІНИТИ СЛОВА
+const WORDS = ["Я тебе кохаю","Te amo","Ti amo","I love you","Je t’aime","Ich liebe dich","사랑해","愛してる","我爱你","Kocham cię","Seni seviyorum","Eu te amo","Jag älskar dig","Ik hou van jou","Anh yêu em","Aku cinta kamu","Σ’ αγαπώ"];
+
+window.Telegram?.WebApp?.expand();
+const $ = id => document.getElementById(id);
+
+// друкування тексту, як у терміналі
+function type(el, text, done){
+  let i = 0;
+  const t = setInterval(() => {
+    el.textContent = text.slice(0, ++i);
+    if (i >= text.length){ clearInterval(t); done(); }
+  }, 40);
+}
+type($("l1"), "[system] Initializing heart.PROTOCOL_v2.0...", () =>
+  type($("l2"), "[status] ", () => {
+    $("l2").innerHTML += '<span class="ok">READY</span>';
+    $("more").hidden = false;
+  }));
+
+document.querySelector("button").onclick = () => {
+  $("intro").hidden = true;
+  heart();
+};
+
+function heart(){
+  const c = $("c"), x = c.getContext("2d"), r = devicePixelRatio || 1;
+  c.style.display = "block";
+  const W = innerWidth, H = innerHeight;
+  c.width = W * r; c.height = H * r; x.scale(r, r);
+
+  const S = Math.min(W / 2.5, H / 2.6);   // розмір серця
+  const size = Math.max(8, S / 17);       // розмір шрифту
+  x.font = `bold ${size}px sans-serif`;
+  x.textBaseline = "middle";
+  // формула серця: чи точка всередині
+  const inside = (px, py) => {
+    const a = (px - W / 2) / S, b = (H / 2 - py) / S + 0.12;
+    return (a*a + b*b - 1) ** 3 - a*a * b**3 <= 0;
+  };
+
+  const spots = [];
+  for (let y = H/2 - S*1.3; y < H/2 + S*1.3; y += size * 1.35){
+    let px = W/2 - S*1.3 + Math.random() * size;
+    while (px < W/2 + S*1.3){
+      const word = WORDS[Math.random() * WORDS.length | 0];
+      const w = x.measureText(word).width;
+      if (inside(px, y) && inside(px + w, y)){
+        spots.push({word, x: px, y});
+        px += w + size * 0.6;
+      } else px += size * 0.4;
+    }
+  }
+  spots.sort(() => Math.random() - 0.5);
+
+  // слова з’являються по черзі: спочатку білі, потім червоніють
+  const draw = (s, color) => { x.fillStyle = color; x.fillText(s.word, s.x, s.y); };
+  let i = 0;
+  const t = setInterval(() => {
+    const s = spots[i++];
+    if (!s) return clearInterval(t);
+    draw(s, "#fff");
+    setTimeout(() => { x.clearRect(s.x - 1, s.y - size*.65, x.measureText(s.word).width + 2, size*1.3); draw(s, "#ff2d55"); }, 350);
+  }, 45);
+}
+</script>
+</body>
+</html>
