@@ -49,45 +49,72 @@ document.querySelector("button").onclick = () => {
   heart();
 };
 
+// ТУТ МОЖНА ЗМІНИТИ ПРИЧИНИ
+const REASONS = ["за твою усмішку","за твій сміх","за те, як ти мене розумієш","за твоє тепло","за те, що з тобою я вдома","за кожен наш день разом","просто за те, що ти є"];
+
 function heart(){
-  const c = $("c"), x = c.getContext("2d"), r = devicePixelRatio || 1;
-  c.style.display = "block";
-  const W = innerWidth, H = innerHeight;
-  c.width = W * r; c.height = H * r; x.scale(r, r);
-
-  const S = Math.min(W / 2.5, H / 2.6);   // розмір серця
-  const size = Math.max(8, S / 17);       // розмір шрифту
-  x.font = `bold ${size}px sans-serif`;
-  x.textBaseline = "middle";
-  // формула серця: чи точка всередині
-  const inside = (px, py) => {
-    const a = (px - W / 2) / S, b = (H / 2 - py) / S + 0.12;
-    return (a*a + b*b - 1) ** 3 - a*a * b**3 <= 0;
-  };
-
-  const spots = [];
-  for (let y = H/2 - S*1.3; y < H/2 + S*1.3; y += size * 1.35){
-    let px = W/2 - S*1.3 + Math.random() * size;
-    while (px < W/2 + S*1.3){
-      const word = WORDS[Math.random() * WORDS.length | 0];
-      const w = x.measureText(word).width;
-      if (inside(px, y) && inside(px + w, y)){
-        spots.push({word, x: px, y});
-        px += w + size * 0.6;
-      } else px += size * 0.4;
-    }
-  }
-  spots.sort(() => Math.random() - 0.5);
-
-  // слова з’являються по черзі: спочатку білі, потім червоніють
-  const draw = (s, color) => { x.fillStyle = color; x.fillText(s.word, s.x, s.y); };
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;font-size:22px";
+  box.innerHTML = '<div style="font-size:90px">🫙</div><div id="why">Чому я тебе кохаю?</div><button id="next">Дістати причину</button>';
+  document.body.appendChild(box);
   let i = 0;
-  const t = setInterval(() => {
-    const s = spots[i++];
-    if (!s) return clearInterval(t);
-    draw(s, "#fff");
-    setTimeout(() => { x.clearRect(s.x - 1, s.y - size*.65, x.measureText(s.word).width + 2, size*1.3); draw(s, "#ff2d55"); }, 350);
-  }, 45);
+  box.querySelector("#next").onclick = e => {
+    if (i === REASONS.length){ ask(); return; }
+    box.querySelector("#why").textContent = REASONS[i++] + " 🤍";
+    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred("light");
+    e.target.textContent = i === REASONS.length ? "А тепер запитання…" : "Ще одну";
+  };
+}
+</script>
+<div id="q" hidden>
+  <div>Ти мене кохаєш? 🥺</div>
+  <button id="yes">Так ❤️</button>
+  <button id="no">Ні</button>
+</div>
+<style>
+#q{position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:22px;z-index:2}
+#q[hidden]{display:none}
+.h{position:fixed;top:100%;z-index:3;font-size:28px;animation:up 2.5s ease-out forwards}
+@keyframes up{to{transform:translateY(-115vh) rotate(40deg);opacity:0}}
+</style>
+<script>
+function ask(){ document.getElementById("q").hidden = false; }
+let k = 1;
+function run(e){
+  e.preventDefault();
+  const b = document.getElementById("no");
+  b.style.position = "fixed";
+  b.style.left = Math.random() * (innerWidth - 90) + "px";
+  b.style.top = Math.random() * (innerHeight - 70) + "px";
+  k = Math.min(k + 0.15, 2.2);
+  document.getElementById("yes").style.transform = "scale(" + k + ")";
+}
+document.getElementById("no").addEventListener("pointerdown", run);
+document.getElementById("no").addEventListener("mouseenter", run);
+document.getElementById("yes").onclick = () => {
+  document.getElementById("q").innerHTML = "<div>І я тебе кохаю! ❤️</div>";
+  window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("success");
+  for (let i = 0; i < 60; i++) setTimeout(() => {
+    const h = document.createElement("span");
+    h.className = "h";
+    h.textContent = ["❤️","💖","💕"][i % 3];
+    h.style.left = Math.random() * 95 + "%";
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 2600);
+  }, i * 60);
+  setTimeout(gift, 4000);
+};
+
+// ТУТ МОЖНА ЗМІНИТИ КУПОНИ
+const GIFTS = ["Сніданок у ліжко ☕","Масаж 30 хвилин 💆","Вечір кіно за твоїм вибором 🎬","Побачення куди захочеш 🌆","100 поцілунків 😘"];
+function gift(){
+  const q = document.getElementById("q");
+  q.innerHTML = '<div id="g" style="text-align:center;padding:0 20px">Для тебе є подарунок</div><button id="open">🎁 Відкрити</button>';
+  document.getElementById("open").onclick = e => {
+    document.getElementById("g").textContent = "Твій купон: " + GIFTS[Math.random() * GIFTS.length | 0];
+    e.target.textContent = "Зроби скриншот і надішли мені 📸";
+    e.target.onclick = null;
+  };
 }
 </script>
 </body>
